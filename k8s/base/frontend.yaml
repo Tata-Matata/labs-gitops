@@ -13,6 +13,19 @@ spec:
       labels:
         app: labs-frontend
     spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: environment
+                    operator: In
+                    values: ["__SET_ENVIRONMENT__"]
+      tolerations:
+        - key: environment
+          operator: Equal
+          value: "__SET_ENVIRONMENT__"
+          effect: NoSchedule
       containers:
         - name: frontend
           image: ghcr.io/tata-matata/labs-frontend:UNPUBLISHED

@@ -28,7 +28,8 @@ of tags.
 
 ## Validation
 
-The GitOps validation workflow renders both overlays for changes to `k8s/**`.
+The GitOps validation workflow renders the feature, staging and production
+overlays and checks their workload scheduling for changes to `k8s/**`.
 The application repository needs an Actions secret named `GITOPS_TOKEN` with
 read/write contents and pull-request permissions for this repository, so its
 workflows can open promotion PRs.
@@ -36,3 +37,13 @@ workflows can open promotion PRs.
 The shared resources are under [k8s/base](k8s/base), and the environment
 overlays are under [k8s/overlays](k8s/overlays). Operational notes are in
 [k8s/readme](k8s/readme/README.md).
+
+## Scheduling
+
+Each overlay requires nodes labeled `environment` with its corresponding value:
+`feature`, `staging`, or `production`. Application pods, the migration Job,
+and CNPG instances tolerate the matching `environment=<value>:NoSchedule`
+taint. A toleration alone does not select a node; required node affinity does.
+The base uses an intentionally invalid `__SET_ENVIRONMENT__` placeholder and
+must not be deployed without an overlay. If no eligible node exists, pods stay
+pending; existing storage placement can also constrain PostgreSQL scheduling.

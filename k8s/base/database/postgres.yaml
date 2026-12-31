@@ -7,6 +7,20 @@ spec:
   instances: 1
   imageName: ghcr.io/cloudnative-pg/postgresql:16
 
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: environment
+                operator: In
+                values: ["__SET_ENVIRONMENT__"]
+    tolerations:
+      - key: environment
+        operator: Equal
+        value: "__SET_ENVIRONMENT__"
+        effect: NoSchedule
+
   storage:
     storageClass: hcloud-volumes
     size: 10Gi

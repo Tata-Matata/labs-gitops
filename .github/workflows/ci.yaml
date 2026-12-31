@@ -24,3 +24,31 @@ jobs:
         run: kubectl kustomize k8s/overlays/staging > /dev/null
       - name: Render production overlay
         run: kubectl kustomize k8s/overlays/production > /dev/null
+      - name: Render feature overlay
+        run: kubectl kustomize k8s/overlays/feature > /dev/null
+      - name: Verify workload scheduling
+        run: |
+          set -euo pipefail
+          for environment in feature staging production; do
+            echo "Checking $environment scheduling"
+            kubectl kustomize "k8s/overlays/$environment" |
+              yq -o=json -I=0 '.' |
+              jq -se --arg environment "$environment" '
+                [.[] | select(.kind == "Deployment" or .kind == "Job" or
+                  (.kind == "Cluster" and .apiVersion == "postgresql.cnpg.io/v1"))] as $workloads |
+                (["Deployment/labs-backend", "Deployment/labs-frontend", "Deployment/labs-shell",
+                  "Job/labs-db-migrate", "Cluster/labs-postgres"] -
+                  [$workloads[] | .kind + "/" + .metadata.name] | length == 0) and
+                all($workloads[];
+                  (if .kind == "Cluster" then .spec.affinity else .spec.template.spec.affinity end) as $affinity |
+                  (if .kind == "Cluster" then .spec.affinity.tolerations else .spec.template.spec.tolerations end) as $tolerations |
+                  ($affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms // []) as $terms |
+                  ($terms | length > 0) and
+                  all($terms[]; any(.matchExpressions[]?;
+                    .key == "environment" and .operator == "In" and .values == [$environment])) and
+                  any($tolerations[]?;
+                    .key == "environment" and .operator == "Equal" and
+                    .value == $environment and .effect == "NoSchedule")
+                )
+              ' > /dev/null
+          done

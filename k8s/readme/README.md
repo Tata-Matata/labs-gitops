@@ -43,8 +43,8 @@ retagged. Merge the PR to deploy production.
 
 Configure the staging Argo CD application to track `main` at
 `k8s/overlays/staging`, and the production application to track `main` at
-`k8s/overlays/production`. The GitOps repository's CI renders both overlays
-for each pull request.
+`k8s/overlays/production`. The GitOps repository's CI renders the feature,
+staging and production overlays for each pull request.
 
 We prefer this approach to storing migration files in a ConfigMap, because its size is limited and eventually, with a growing number of migration files it may not fit any more. 
 
@@ -67,10 +67,11 @@ Argo CD deploys the environment-specific overlay after its image tag has been ap
 
 ## Create CNPG Cluster first time
 
-```
-kubectl apply -f k8s/base/namespace.yaml
-kubectl apply -f k8s/base/database/postgres.yaml
+Create the namespace and apply the CNPG Cluster rendered from the intended
+overlay, for example through Argo CD. Do not apply the base Cluster directly:
+its scheduling values are intentionally invalid until an overlay replaces them.
 
+```
 kubectl wait cluster/labs-postgres \
   --namespace labs \
   --for=condition=Ready \
@@ -132,10 +133,8 @@ The CNPG pod and webhook must be running before creating a PostgreSQL cluster.
 
 ## Set up CNPG in the cluster
 
-```
-kubectl apply -f k8s/base/namespace.yaml
-kubectl apply -f k8s/base/database/postgres.yaml
-```
+Create the namespace and apply the CNPG Cluster rendered from the appropriate
+overlay as described above; do not apply the base Cluster directly.
 
 #### Wait for CNPG:
 

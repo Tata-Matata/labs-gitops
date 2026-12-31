@@ -12,6 +12,19 @@ spec:
   template:
     spec:
       restartPolicy: Never
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: environment
+                    operator: In
+                    values: ["__SET_ENVIRONMENT__"]
+      tolerations:
+        - key: environment
+          operator: Equal
+          value: "__SET_ENVIRONMENT__"
+          effect: NoSchedule
       containers:
         - name: migrate
           image: ghcr.io/tata-matata/labs-migrations:UNPUBLISHED

@@ -14,6 +14,19 @@ spec:
         app: labs-backend
     spec:
       serviceAccountName: labs-backend
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: environment
+                    operator: In
+                    values: ["__SET_ENVIRONMENT__"]
+      tolerations:
+        - key: environment
+          operator: Equal
+          value: "__SET_ENVIRONMENT__"
+          effect: NoSchedule
       containers:
         - name: backend
           image: ghcr.io/tata-matata/labs-backend:UNPUBLISHED
